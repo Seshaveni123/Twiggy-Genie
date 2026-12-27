@@ -12,6 +12,10 @@ class Base(DeclarativeBase):
 
 
 def _build_engine(database_url: str):
+    if database_url.startswith("postgres://"):
+        database_url = database_url.replace("postgres://", "postgresql+psycopg2://", 1)
+    elif database_url.startswith("postgresql://"):
+        database_url = database_url.replace("postgresql://", "postgresql+psycopg2://", 1)
     connect_args = {}
     if database_url.startswith("sqlite"):
         connect_args["check_same_thread"] = False
