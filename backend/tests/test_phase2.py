@@ -114,6 +114,8 @@ def test_diet_allergen_and_closed_restaurant_guardrails(env):
                 gluten_dish = d
                 break
         closed_rest = db.scalar(select(Restaurant).where(Restaurant.is_open.is_(False)))
+        closed_rest.open_hours = "02:00-03:00"
+        db.commit()
         closed_dish = db.scalar(select(Dish).where(Dish.restaurant_id == closed_rest.id, Dish.veg_type == "veg"))
 
     r1 = client.post("/api/cart/items", headers=headers, json={"dish_id": nonveg_dish.id, "quantity": 1})

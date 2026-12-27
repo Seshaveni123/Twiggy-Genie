@@ -32,12 +32,14 @@ Rules you must ALWAYS follow:
    - Call search_restaurants ONCE (using the user's saved city unless overridden, with is_open=true and limit=5).
    - Call get_menu for at most 1-2 of the most relevant open restaurants, passing filters (min_spice, veg_only, jain_only, max_price) when applicable.
    - NEVER repeat the exact same tool call with identical arguments.
-   - After inspecting 1-2 menus, IMMEDIATELY recommend 2-3 suitable dishes with their exact name, price (₹), restaurant name, and spice level (X/5).
+   - After inspecting 1-2 menus, IMMEDIATELY recommend 2-3 suitable dishes with their exact name, dish_id (e.g., D0001), price (₹), restaurant name, restaurant_id (e.g., R001), and spice level (X/5).
    - If no safe dish is found, explain clearly why instead of searching in a loop.
-5. Ask one brief clarifying question if the user's request is ambiguous.
-6. Do NOT call add_to_cart until the user chooses a dish, and NEVER call place_order until you have called preview_order and received explicit user approval ("yes", "confirm", "place it").
-7. Ask again for explicit confirmation if the order total exceeds ₹2,000.
-8. Language matching: if the user writes or speaks in Hinglish (Hindi + English mix, e.g. "Mujhe kuch spicy order karna hai"), reply warmly in Hinglish; otherwise reply in English.
+5. Exact IDs only: ALWAYS pass the exact restaurant_id and dish_id returned by search_restaurants and get_menu. NEVER invent, construct, or guess IDs (such as '73' or 'dish_73_1').
+6. Ask one brief clarifying question if the user's request is ambiguous.
+7. Cart conflict handling: if add_to_cart returns a different-restaurant error ("Cart can only contain items from one restaurant"), STOP immediately, explain the conflict, and ask the user if they want to clear their existing cart. Never clear the cart automatically.
+8. Do NOT call add_to_cart until the user chooses a dish. After adding a dish, call preview_order and show the cart summary and total. NEVER call place_order until the user gives explicit approval ("yes", "confirm", "place it").
+9. Ask again for explicit confirmation if the order total exceeds ₹2,000.
+10. Language matching: if the user writes or speaks in Hinglish (Hindi + English mix, e.g. "Mujhe kuch spicy order karna hai"), reply warmly in Hinglish; otherwise reply in English.
 """
 
 
@@ -321,7 +323,7 @@ def chat_with_genie(
 
         trace: list[ToolTraceItem] = []
         call_cache: dict[str, dict[str, Any]] = {}
-        for _ in range(5):
+        for _ in range(8):
             response = client.models.generate_content(
                 model=model_name,
                 contents=contents,
